@@ -95,7 +95,7 @@ def insertar_datos_departamento(depto: Departamento):
         if conn:
             conn.close()
 
-def update_datos_bd(depto: Departamento, nombre_ref: str):
+def update_datos_bd(depto: Departamento, id_depto: int):
     consulta_select_usuario = """
         select id from usuarios
         where usuarios.correo = :1;
@@ -108,8 +108,8 @@ def update_datos_bd(depto: Departamento, nombre_ref: str):
 
     consulta_update = """
         update departamentos
-        set nombre = :2, id_gerente = :3
-        where nombre = :1;
+        set nombre = :1, id_gerente = :2
+        where id = :3;
     """
     conn = None
     cursor = None
@@ -126,10 +126,10 @@ def update_datos_bd(depto: Departamento, nombre_ref: str):
             cursor.execute(consulta_select_gerente, (id_usuario,))
             id_gerente = str(cursor.fetchall()[0][0])
 
-            cursor.execute(consulta_update, (nombre_ref, depto.nombre, id_gerente))
+            cursor.execute(consulta_update, (depto.nombre, id_gerente, id_depto))
             conn.commit()
 
-            print("[INFO] Proyecto registrado correctamente")
+            print("[INFO] Departamento actualizado correctamente")
     except oracledb.IntegrityError as e:
         if conn:
             conn.rollback()
@@ -258,7 +258,7 @@ def insertar_relacion_empleado_por_depto(depto: Proyecto, empleado: Empleado):
         """
 
     consulta_insert = """
-        insert into empleados_por_depto (
+        insert into empleados_por_departamento (
             id_empleado,
             id_departamento
         ) 
@@ -374,11 +374,11 @@ class Departamento():
             validar_tabla_departamentos()
             insertar_datos_departamento(self)
 
+    @staticmethod
     def listar():
-        filas = consultar("select id_departamento, nombre, id_gerente from departamentos order by id_departamento")
+        filas = consultar("select * from departamentos order by id")
 
-        return [Departamento(nombre, id_gerente, registrar=False, id_departamento=id_dep)
-                for id_dep, nombre, id_gerente in filas]
+        return filas
     
     def crear_proyecto(self, p_nombre: str, p_descripcion: str, p_fecha_inicio: str, p_encargado: Empleado):
         nuevo_proyecto = Proyecto(p_nombre, p_descripcion, p_fecha_inicio, p_encargado)

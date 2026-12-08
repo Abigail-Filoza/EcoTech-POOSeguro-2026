@@ -25,20 +25,18 @@ class AdminRRHH(Empleado):
     def crear_departamento(self, d_nombre: str, d_gerente: Empleado):
         nuevo_depto = Departamento(d_nombre, d_gerente)
 
-    def editar_departamento(self, depto: Departamento, nuevo_nombre: str, nuevo_gerente: Empleado):
+    def editar_departamento(self, depto: Departamento, nuevo_nombre: str, nuevo_gerente: Empleado, id_depto: int):
         validar_datos_departamento(nuevo_nombre, nuevo_gerente)
-
-        nombre_ref = depto.nombre
-
+        
         depto.nombre = nuevo_nombre
         depto.gerente = nuevo_gerente
+        
+        update_datos_bd(depto, id_depto)
 
-        update_datos_bd(depto, nombre_ref)
-
-    def eliminar_departamento(self, depto: Departamento):
+    def eliminar_departamento(self, id_depto):
         ERR_REGISTROS_ASOCIADOS = {2292: "No se puede eliminar: tiene registros asociados"}  # ORA-02292
         
         return ejecutar_consulta(
-            "delete from departamentos where nombre = :1", (depto.nombre,),
+            "delete from departamentos where id = :1", (id_depto,),
             "Departamento eliminado correctamente", "Departamento no se pudo eliminar",
-            "El departamento no existe en la base de datos", ERR_REGISTROS_ASOCIADOS)
+            ERR_REGISTROS_ASOCIADOS)

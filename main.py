@@ -12,25 +12,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-"""
-SECCION DE PRUEBAS:
-"""
-# from model.usuario import Usuario
-# from model.empleado import Empleado
-# from model.adminrrhh import AdminRRHH
-# from model.departamento import Departamento
-# from model.proyecto import Proyecto
-
-# usuario_bd = Usuario("Laura", "mail.com", "asdf")
-
-# usuario_aux = Usuario("test","test","test",[],False)
-
-# in_correo = input("correo: ")
-# in_clave = input("clave: ")
-
-# usuario_aux = usuario_aux.iniciar_sesion(in_correo,in_clave)
-
-# print(usuario_aux.nombre)

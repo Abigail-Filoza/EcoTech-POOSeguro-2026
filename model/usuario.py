@@ -1,6 +1,6 @@
 import os
 from utils.metodos import bcrypt, hashear_clave
-from utils.metodos_bd import consultar
+from utils.metodos_bd import consultar, consultar_id_empleado
 from config.app_config import conectar_db, oracledb
 
 def validar_tabla_usuarios():
@@ -155,31 +155,27 @@ def bd_actualizar_clave(usuario: "Usuario", nueva_clave: str):
 
     return False
 
-def bd_calcular_roles(id_empleado: int, correo: str) -> set:
+def bd_calcular_roles(correo: str) -> set:
     """Los roles no se guardan: se deducen de los datos del sistema."""
-    roles = set()
-
-    if correo.lower() == os.getenv("ADMIN_SISTEMA_CORREO", "").lower():
-        roles.add("admin_sistema")
+    id_empleado = consultar_id_empleado(correo)
+    roles = list()
 
     filas = consultar("""
         select
-            (select * from departamentos where id_gerente = :1),
-            (select * from empleados e
-                join proyectos_por_empleado pxe on pxe.id_empleado = e.id
-                where e.id = :1),
-            (select * from empleados e
-                join empleados_por_depto exd on exd.id_empleado = e.id
+            (select count(*) from departamentos where id_gerente = :1),
+            (select count(*) from proyectos where id_encargado = :2),
+            (select count(*) from empleados e
+                join empleados_por_departamento exd on exd.id_empleado = e.id
                 join departamentos d on exd.id_departamento = d.id
-                where e.id = :1 and d.nombre = 'recursos_humanos')
-        from dual""", {id_empleado, "rrhh": NOMBRE_DEPTO_RRHH})
+                where e.id = :3 and d.nombre = :4)
+        from dual""", (id_empleado, id_empleado, id_empleado, "recursos_humanos"))
 
     if filas:
         es_gerente, es_encargado, es_rrhh = filas[0]
 
-        if es_gerente: roles.add("gerente_depto")
-        if es_encargado: roles.add("encargado_proyecto")
-        if es_rrhh: roles.add("admin_rrhh")
+        if es_gerente: roles.append("gerente_depto")
+        if es_encargado: roles.append("encargado_proyecto")
+        if es_rrhh: roles.append("admin_rrhh")
 
     return roles
 
@@ -197,9 +193,12 @@ class Usuario():
 
     def iniciar_sesion(self, correo: str, clave: str):
         if isinstance(correo, str) and isinstance(clave, str):
-            usuario_in = iniciar_sesion_bd(correo, clave)
-            self.roles = bd_calcular_roles()
-            self = usuario_in
+            try:
+                usuario_in = iniciar_sesion_bd(correo, clave)
+                usuario_in.roles = bd_calcular_roles(correo)
+                self = usuario_in
+            except Exception as e:
+                print(f"[ERROR] No se logro iniciar sesión | {e}")
         return self
 
     def cerrar_sesion(self):
