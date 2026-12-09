@@ -111,8 +111,7 @@ class Empleado(Usuario):
                                             p_horas_trabajadas,
                                             p_desc_tareas,
                                             proyecto)
+
+            print(f" {nuevo_registro.horas_trabajadas}hrs registradas en proyecto {nuevo_registro.proyecto.nombre} a nombre de {nuevo_registro.empleado.nombre}")
         else:
             print("[ERROR] No es posible registrar trabajo en proyecto inexistente")
-
-        #return tambien sujeto a cambio (placeholder)
-        return f"{p_horas_trabajadas}hrs registradas en el proyecto <<{proyecto}>> a nombre de {self.nombre}"

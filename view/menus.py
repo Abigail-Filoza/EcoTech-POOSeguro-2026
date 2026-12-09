@@ -5,7 +5,7 @@ from model.empleado import Empleado
 from model.adminrrhh import AdminRRHH
 from model.departamento import Departamento
 from model.proyecto import Proyecto
-from utils.metodos import pedir_entero
+from utils.metodos import pedir_entero, generar_informe
 from utils.metodos_bd import consultar_id_empleado, consultar
 
 def pedir_login(max_intentos: int = 3):
@@ -68,10 +68,10 @@ def menu_usuario(usuario: Usuario):
     es_gerente = usuario.tiene_rol("gerente_depto") or usuario.tiene_rol("admin_sistema")
     es_encargado = usuario.tiene_rol("encargado_proyecto") or usuario.tiene_rol("admin_sistema")
 
-    texto = "\n c : Cambiar contraseña"
+    texto = "\n c : Cambiar contraseña\n h : Registrar horas trabajadas"
 
     if es_rrhh:
-        texto += "\n d : Gestionar departamentos\n r : Registrar empleado"
+        texto += "\n d : Gestionar departamentos\n r : Registrar empleado\n i : Generar informe"
     if es_encargado:
         texto += "\n e : Gestionar empleados"
     if es_gerente :
@@ -84,10 +84,15 @@ def menu_usuario(usuario: Usuario):
         return None
     elif opcion == "c":
         usuario.cambiar_contrasena(getpass(" Nueva contraseña : "))
-    elif opcion == "d" and es_rrhh:
-        menu_departamentos(usuario)
-    elif opcion == "r" and es_rrhh:
-        menu_registrar_empleado(usuario)
+    elif opcion == "h":
+        menu_horario(usuario)
+    elif es_rrhh:
+        if opcion == "d":
+            menu_departamentos(usuario)
+        elif opcion == "r":
+            menu_registrar_empleado(usuario)
+        elif opcion == "i":
+            generar_informe(usuario,"docx")
     elif opcion == "e" and es_encargado:
         menu_empleados(usuario)
     elif opcion == "p" and es_gerente:
@@ -118,7 +123,7 @@ def elegir_proyecto(proyectos):
         return None
 
     for p in proyectos:
-        print(f"\nProyecto N°{p[0]} : {p[1]} (ID Encargado: {p[2]})")
+        print(f"\nProyecto N°{p[0]} : {p[1]} (ID Encargado: {p[4]})")
 
     id_elegido = pedir_entero(" ID (N°) del departamento : ")
     for p in proyectos:
@@ -251,7 +256,7 @@ def menu_proyectos(gerente: Usuario):
         elif opcion == "2":
             nombre = input(" Nombre del proyecto : ")
             desc = input(" Breve descripción del proyecto : ")
-            fecha_inicio = input(" Fecha de inicio planeada (DD-MM-AAAA) : ")
+            fecha_inicio = input(" Fecha de inicio planeada (DD-MES-AAAA) : ")
             encargado, valido = pedir_gerente("encargado")
 
             if valido:
@@ -389,3 +394,40 @@ def menu_empleados(encargado: Usuario):
             print(" Opción no válida, intente nuevamente.")
     except ValueError as e:  # validaciones de Departamento
         print(f"[ERROR] {e}")
+
+def menu_horario(empleado: Usuario):
+    id_empleado = consultar_id_empleado(encargado.correo)
+    datos_empleado = consultar("select * from empleados where id = :1", (id_empleado,))
+    empleado = Empleado(empleado.nombre,
+                            empleado.correo,
+                            empleado.clave,
+                            datos_empleado[0][0],
+                            datos_empleado[0][1],
+                            datos_empleado[0][2],
+                            datos_empleado[0][3], False)
+
+    proyectos = consultar("""select p.id, p.nombre, p.descripcion, p.fecha_inicio, p.id_encargado
+                    from proyectos_por_empleado pxe
+                    join proyectos p on p.id = pxe.id_proyecto
+                    where pxe.id_empleado = :1""", (id_empleado,))
+
+    id_proyecto = elegir_proyecto(proyectos)
+    datos_proyecto = consultar("select * from proyectos where id = :1", (id_proyecto,))
+    datos_encargado = consultar("""select u.nombre, u.correo, u.clave, e.direccion, e.telefono, e.fecha_inicio_contrato, e.salario
+                                    from empleados e
+                                    join usuarios u on u.id = e.id_usuario
+                                    where id = :1""", (datos_proyecto[0][4]))
+    encargado = Empleado(datos_encargado[0][0],
+                         datos_encargado[0][1],
+                         datos_encargado[0][2],
+                         datos_encargado[0][3],
+                         datos_encargado[0][4],
+                         datos_encargado[0][5],
+                         datos_encargado[0][6],
+                         False)
+    proyecto = Proyecto(datos_proyecto[0][1], datos_proyecto[0][2], datos_proyecto[0][3], encargado, False)
+    
+    fecha = input(" Fecha en la que se realizó el trabajo (DD-MES-AAAA) : ")
+    horas = float(input(" Cantidad de horas trabajadas : "))
+    desc = input(" Breve descripcion del trabajo realizado : ")
+    empleado.registrar_horas(fecha, horas, desc, proyecto)
