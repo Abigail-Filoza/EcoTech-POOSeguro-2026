@@ -357,13 +357,15 @@ def eliminar_relacion_empleado_por_depto(empleado: Empleado):
             conn.close()
     
 class Departamento():
-    def __init__(self, nombre: str, gerente: Empleado):
+    def __init__(self, nombre: str, gerente: Empleado, registrar: bool = True):
         if validar_datos_departamento(nombre, gerente):
             self.nombre = nombre
             self.gerente = gerente
+            self.registrar = registrar
 
-            validar_tabla_departamentos()
-            insertar_datos_departamento(self)
+            if registrar:
+                validar_tabla_departamentos()
+                insertar_datos_departamento(self)
 
     @staticmethod
     def listar():

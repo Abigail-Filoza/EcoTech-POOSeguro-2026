@@ -163,7 +163,7 @@ def menu_departamentos(admin: Usuario):
                     id_depto = departamento[0]
                     departamento = Departamento(departamento[1],gerente)
                     admin.editar_departamento(departamento, nombre, gerente, id_depto)
-            else:
+            elif opcion == "4":
                 id_depto = departamento[0]
                 admin.eliminar_departamento(id_depto)
         elif opcion != "5":
@@ -238,11 +238,11 @@ def menu_proyectos(gerente: Usuario):
                        datos_gerente[0][2],
                        datos_gerente[0][3], False)
     
-    depto = Departamento(deptos[0][1], gerente)
+    depto = Departamento(deptos[0][1], gerente, False)
 
     proyectos = consultar("select * from proyectos")
     
-    opcion = input("\n 1 : Listar\n 2 : Crear\n 3 : Editar\n 4 : Eliminar\n 5 : Volver\n\n Opción : ")
+    opcion = input("\n 1 : Listar\n 2 : Crear\n 3 : Editar\n 4 : Eliminar\n 5 : Asignar Empleado\n 6 : Reasignar Empleado\n 7 : Volver\n\n Opción : ")
 
     try:
         if opcion == "1":
@@ -270,7 +270,40 @@ def menu_proyectos(gerente: Usuario):
                     depto.editar_proyecto(proyecto, nuevo_nombre, nueva_desc, nuevo_encargado)
             else:
                 depto.eliminar_proyecto(proyecto)
-        elif opcion != "5":
+        elif opcion in ("5", "6"):
+            empleado, valido = pedir_gerente("empleado")
+            if opcion == "5" and valido:
+                depto.asignar_empleado(empleado)
+            elif opcion == "6" and valido:
+                departamentos = consultar("select * from departamentos")
+
+                for d in departamentos:
+                    print(f"\n Depto N°{d[0]}: {d[1]} ( ID gerente : {d[2]} )")
+                
+                intentos = 0
+                seleccionando_depto = True
+                while seleccionando_depto and intentos < 3:
+                    id_depto = int(input("\n\n ID (N°) del depto : "))
+                    if any(id_depto in d for d in departamentos):
+                        seleccionando_depto = False
+                    else:
+                        intento += 1
+                        print(f" Departamento no encontrado, intente de nuevo ( Intento {intento}/3 )") 
+
+                if not seleccionando_depto:
+                    nombre_depto = consultar("select nombre from departamentos where id = :1", id_depto)
+                    nombre_depto = nombre_depto[0][0]
+
+                    datos_gerencia = consultar("""select u.nombre, u.correo, u.clave, e.direccion, e.telefono, e.fecha_inicio_contrato, e.salario
+                                    from departamentos d
+                                    join empleados e on e.id = d.id_gerente
+                                    join usuarios u on u.id = e.id_usuario
+                                    where d.id = :1""")
+                    
+                    gerente_depto = Empleado(datos_gerencia[0][0], datos_gerencia[0][1], datos_gerencia[0][2], datos_gerencia[0][3], datos_gerencia[0][4], datos_gerencia[0][5], datos_gerencia[0][6], False)
+                    depto_destino = Departamento(nombre_depto, gerente_depto, False)
+                    depto.reasignar_empleado(empleado, depto_destino)
+        elif opcion != "7":
             print(" Opción no válida, intente nuevamente.")
     except ValueError as e:  # validaciones de Departamento
         print(f"[ERROR] {e}")
