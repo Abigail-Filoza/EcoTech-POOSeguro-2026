@@ -199,7 +199,7 @@ def insertar_relacion_proyecto_por_empleado(proyecto: Proyecto, empleado: Emplea
         if conn:
             conn.close()
 
-def eliminar_relacion_proyecto_por_empleado(proyecto: Proyecto, empleado: Empleado):
+def eliminar_relacion_proyecto_por_empleado(proyecto: Proyecto, id_empleado):
     consulta_select_proyecto = """
             select id from proyectos
             where (
@@ -207,16 +207,6 @@ def eliminar_relacion_proyecto_por_empleado(proyecto: Proyecto, empleado: Emplea
                     and proyectos.descripcion = :2
                     and proyectos.fecha_inicio = :3
                 );
-        """
-    
-    consulta_select_usuario = """
-            select id from usuarios
-            where usuarios.correo = :1;
-        """
-
-    consulta_select_empleado = """
-            select id from empleados
-            where empleados.id_usuario = :1;
         """
     
     consulta_delete = """
@@ -231,12 +221,6 @@ def eliminar_relacion_proyecto_por_empleado(proyecto: Proyecto, empleado: Emplea
 
         if conn:
             cursor = conn.cursor()
-
-            cursor.execute(consulta_select_usuario, (empleado.correo,))
-            id_usuario = str(cursor.fetchall()[0][0])
-
-            cursor.execute(consulta_select_empleado, (id_usuario,))
-            id_empleado = str(cursor.fetchall()[0][0])
 
             cursor.execute(consulta_select_proyecto, (proyecto.nombre, proyecto.descripcion, proyecto.fecha_inicio))
             id_proyecto = str(cursor.fetchall()[0][0])
@@ -268,20 +252,23 @@ def eliminar_relacion_proyecto_por_empleado(proyecto: Proyecto, empleado: Emplea
             conn.close()
 
 class Proyecto():
-    def __init__(self, nombre: str, descripcion: str, fecha_inicio: str, encargado: Empleado):
+    def __init__(self, nombre: str, descripcion: str, fecha_inicio: str, encargado: Empleado, registrando: bool = True):
         self.nombre = nombre
         self.descripcion = descripcion
         self.fecha_inicio = fecha_inicio
         self.encargado = encargado
+        self.registrando = registrando
 
-        validar_tabla_proyectos()
-        insertar_datos_proyecto(self)
+        if registrando:
+            validar_tabla_proyectos()
+            insertar_datos_proyecto(self)
 
     def asignar_empleado(self, empleado: Empleado):
         validar_tabla_proyectos_por_empleado()
         insertar_relacion_proyecto_por_empleado(self, empleado)
         print(f"Empleado {empleado.nombre} asignado a proyecto {self.nombre}.")
 
-    def deasignar_empleado(self, empleado: Empleado):
+    def deasignar_empleado(self, id_empleado):
         validar_tabla_proyectos_por_empleado()
-        eliminar_relacion_proyecto_por_empleado(self, empleado)
+        eliminar_relacion_proyecto_por_empleado(self, id_empleado)
+        print(" Empleado removido del proyecto ")

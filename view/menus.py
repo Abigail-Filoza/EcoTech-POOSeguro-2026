@@ -4,6 +4,7 @@ from model.usuario import Usuario
 from model.empleado import Empleado
 from model.adminrrhh import AdminRRHH
 from model.departamento import Departamento
+from model.proyecto import Proyecto
 from utils.metodos import pedir_entero
 from utils.metodos_bd import consultar_id_empleado, consultar
 
@@ -64,33 +65,33 @@ def menu_usuario(usuario: Usuario):
     print(f"\n Bienvenido, {usuario.nombre}")
 
     es_rrhh = usuario.tiene_rol("admin_rrhh") or usuario.tiene_rol("admin_sistema")
-    es_gerente = usuario.tiene_rol("es_gerente") or usuario.tiene_rol("admin_sistema")
-    es_encargado = usuario.tiene_rol("es_encargado") or usuario.tiene_rol("admin_sistema")
+    es_gerente = usuario.tiene_rol("gerente_depto") or usuario.tiene_rol("admin_sistema")
+    es_encargado = usuario.tiene_rol("encargado_proyecto") or usuario.tiene_rol("admin_sistema")
 
-    texto = "\n 1 : Cambiar contraseña"
+    texto = "\n c : Cambiar contraseña"
 
     if es_rrhh:
-        texto += "\n 2 : Gestionar departamentos\n 3 : Registrar empleado"
-    if es_gerente or es_encargado:
-        texto += "\n 4 : Gestionar empleados"
-        if es_gerente :
-            texto += "\n 5 : Gestionar proyectos"
+        texto += "\n d : Gestionar departamentos\n r : Registrar empleado"
+    if es_encargado:
+        texto += "\n e : Gestionar empleados"
+    if es_gerente :
+        texto += "\n p : Gestionar proyectos"
     
-    opcion = str(input(texto + "\n 0 : Cerrar sesión\n\n Opción : "))
+    opcion = str(input(texto + "\n x : Cerrar sesión\n\n Opción : "))
 
-    if opcion == "0":
+    if opcion == "x":
         usuario.cerrar_sesion()
         return None
-    elif opcion == "1":
+    elif opcion == "c":
         usuario.cambiar_contrasena(getpass(" Nueva contraseña : "))
-    elif opcion == "2" and es_rrhh:
+    elif opcion == "d" and es_rrhh:
         menu_departamentos(usuario)
-    elif opcion == "3" and es_rrhh:
+    elif opcion == "r" and es_rrhh:
         menu_registrar_empleado(usuario)
-    elif opcion == "4" and (es_gerente or es_encargado):
-        pass
-    elif opcion == "5" and es_gerente:
-        pass
+    elif opcion == "e" and es_encargado:
+        menu_empleados(usuario)
+    elif opcion == "p" and es_gerente:
+        menu_proyectos(usuario)
     else:
         print(" Opción no válida, intente nuevamente.")
 
@@ -120,8 +121,9 @@ def elegir_proyecto(proyectos):
         print(f"\nProyecto N°{p[0]} : {p[1]} (ID Encargado: {p[2]})")
 
     id_elegido = pedir_entero(" ID (N°) del departamento : ")
-
-    return next((p for p in proyectos if p[0]== id_elegido), None)
+    for p in proyectos:
+        if p[0] == id_elegido:
+            return p[0]
 
 def menu_departamentos(admin: Usuario):
     id_admin = consultar_id_empleado(admin.correo)
@@ -144,7 +146,7 @@ def menu_departamentos(admin: Usuario):
                 print(f"  {d[0]} : {d[1]} (ID Gerente: {d[2]})")
         elif opcion == "2":
             nombre = input(" Nombre del departamento : ")
-            gerente, valido = pedir_gerente()
+            gerente, valido = pedir_gerente("gerente")
 
             if valido:
                 admin.crear_departamento(nombre, gerente)
@@ -155,7 +157,7 @@ def menu_departamentos(admin: Usuario):
                 print(" Departamento no encontrado.")
             elif opcion == "3":
                 nombre = input(" Nuevo nombre del departamento : ")
-                gerente, valido = pedir_gerente()
+                gerente, valido = pedir_gerente("gerente")
 
                 if valido:
                     id_depto = departamento[0]
@@ -169,8 +171,8 @@ def menu_departamentos(admin: Usuario):
     except ValueError as e:  # validaciones de Departamento
         print(f"[ERROR] {e}")
 
-def pedir_gerente():
-    correo = input(" Correo del gerente : ").strip()
+def pedir_gerente(posicion: str = "empleado"):
+    correo = input(f" Correo del {posicion} : ").strip()
 
     if not correo:
         return None, False
@@ -225,7 +227,7 @@ def menu_registrar_empleado(admin: Usuario):
 
 def menu_proyectos(gerente: Usuario):
     id_gerente = consultar_id_empleado(gerente.correo)
-    deptos = consultar("select * from deptos where id_gerente = :1", (id_gerente,))
+    deptos = consultar("select * from departamentos where id_gerente = :1", (id_gerente,))
     datos_gerente = consultar("select direccion, telefono, fecha_inicio_contrato, salario from empleados where id = :1", (id_gerente,))
     
     gerente = Empleado(gerente.nombre,
@@ -245,12 +247,12 @@ def menu_proyectos(gerente: Usuario):
     try:
         if opcion == "1":
             for p in proyectos:
-                print(f"\nProyecto N°{p[0]} : {p[1]} (ID Encargado: {p[2]})")
+                print(f"\nProyecto N°{p[0]} : {p[1]} (ID Encargado: {p[4]})")
         elif opcion == "2":
             nombre = input(" Nombre del proyecto : ")
             desc = input(" Breve descripción del proyecto : ")
             fecha_inicio = input(" Fecha de inicio planeada (DD-MM-AAAA) : ")
-            encargado, valido = pedir_gerente()
+            encargado, valido = pedir_gerente("encargado")
 
             if valido:
                 depto.crear_proyecto(nombre,desc, fecha_inicio, encargado)
@@ -260,14 +262,97 @@ def menu_proyectos(gerente: Usuario):
             if proyecto is None:
                 print(" Proyecto no encontrado.")
             elif opcion == "3":
-                nombre = input(" Nuevo nombre del proyecto : ")
-                gerente, valido = pedir_gerente()
+                nuevo_nombre = input(" Nuevo nombre del proyecto : ")
+                nueva_desc = input(" Nueva descripción del proyecto : ")
+                nuevo_encargado, valido = pedir_gerente("encargado")
 
                 if valido:
-                    depto.editar_proyecto()
+                    depto.editar_proyecto(proyecto, nuevo_nombre, nueva_desc, nuevo_encargado)
             else:
                 depto.eliminar_proyecto(proyecto)
         elif opcion != "5":
+            print(" Opción no válida, intente nuevamente.")
+    except ValueError as e:  # validaciones de Departamento
+        print(f"[ERROR] {e}")
+
+def menu_empleados(encargado: Usuario):
+    id_encargado = consultar_id_empleado(encargado.correo)
+    datos_encargado = consultar("select * from empleados where id = :1", (id_encargado,))
+    encargado = Empleado(encargado.nombre,
+                           encargado.correo,
+                           encargado.clave,
+                           datos_encargado[0][0],
+                           datos_encargado[0][1],
+                           datos_encargado[0][2],
+                           datos_encargado[0][3], False)
+    
+    opcion = input("\n a : Asignar\n r : Remover\n x : Volver\n\n Opción : ")
+    
+    try:
+        if opcion == "a":
+            proyectos = consultar("select * from proyectos where id_encargado = :1", (id_encargado,))
+
+            for p in proyectos:
+                print(f"\n Proyecto N°{p[0]} : {p[1]} ( ID encargado : {p[4]} )")
+
+            seleccionando_proyecto = True
+            intento = 0
+            while seleccionando_proyecto and intento < 3:
+                id_proyecto = int(input("\n\n ID (N°) del proyecto : "))
+                if any(id_proyecto in p for p in proyectos):
+                    seleccionando_proyecto = False
+                else:
+                    intento += 1
+                    print(f" Proyecto no encontrado, intente de nuevo ( Intento {intento}/3 )")   
+
+            if not seleccionando_proyecto:
+                datos_proyecto = consultar("select nombre, descripcion, fecha_inicio from proyectos where id = :1", (id_proyecto,))
+                proyecto = Proyecto(datos_proyecto[0][0], datos_proyecto[0][1], datos_proyecto[0][2], encargado, False)
+
+                empleado, valido = pedir_gerente("empleado")
+
+                if valido:
+                    proyecto.asignar_empleado(empleado)
+        elif opcion == "r":
+            proyectos = consultar("select * from proyectos")
+            for p in proyectos:
+                print(f"\n Proyecto N°{p[0]} : {p[1]} ( Encargado : {p[4]} )")
+
+            seleccionando_proyecto = True
+            intento = 0
+            while seleccionando_proyecto and intento < 3:
+                id_proyecto = int(input("\n\n ID (N°) del proyecto : "))
+                if any(id_proyecto in p for p in proyectos):
+                    seleccionando_proyecto = False
+                else:
+                    intento += 1
+                    print(f" Proyecto no encontrado, intente de nuevo ( Intento {intento}/3 )")   
+
+            if not seleccionando_proyecto:
+                proyecto = Proyecto(proyectos[0][1], proyectos[0][2], proyectos[0][3], encargado, False)
+
+                empleados = consultar("""select e.id, u.nombre, u.correo from proyectos_por_empleado pxe
+                                join empleados e on e.id = pxe.id_empleado
+                                join usuarios u on u.id = e.id_usuario
+                            where pxe.id_proyecto = :1""", (id_proyecto,))
+                
+                print(f"EMPLEADOS EN PROYECTO {proyecto.nombre}")
+                for e in empleados:
+                    print(f"\n Empleado N°{e[0]} : {e[1]} ( Correo : {e[2]} )")
+
+                seleccionando_empleado = True
+                intento = 0
+                while seleccionando_empleado and intento < 3:
+                    id_empleado = int(input("\n\n ID (N°) del empleado : "))
+                    if any(id_empleado in e for e in empleados):
+                        seleccionando_empleado = False
+                    else:
+                        intento += 1
+                        print(f" Empleado no encontrado, intente de nuevo ( Intento {intento}/3 )")
+
+                if not seleccionando_empleado:
+                    proyecto.deasignar_empleado(id_empleado)
+        elif opcion != "x":
             print(" Opción no válida, intente nuevamente.")
     except ValueError as e:  # validaciones de Departamento
         print(f"[ERROR] {e}")

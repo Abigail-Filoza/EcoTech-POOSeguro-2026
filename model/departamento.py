@@ -154,17 +154,10 @@ def update_datos_bd(depto: Departamento, id_depto: int):
         if conn:
             conn.close()
 
-def actualizar_proyecto_bd(proyecto: Proyecto, nombre_ref, encargado_ref, desc_ref):
-    consulta_proyecto = """
-                    select id from proyectos
-                    where (nombre = :1
-                            and descripcion = :2
-                            and fecha_inicio = :3;
-                    """
-
+def actualizar_proyecto_bd(id_proyecto, nuevo_nombre: str, nueva_desc: str, nuevo_encargado: Empleado):
     consulta_usuario = """
                     select id from usuarios
-                    where id = :1;
+                    where correo = :1;
                     """
 
     consulta_encargado = """
@@ -173,7 +166,8 @@ def actualizar_proyecto_bd(proyecto: Proyecto, nombre_ref, encargado_ref, desc_r
                     """
     
     consulta_update = """
-                    update proyectos set (nombre = :1, descripcion = :2, id_encargado = :3)
+                    update proyectos
+                    set nombre = :1, descripcion = :2, id_encargado = :3
                     where id = :4;
                     """
 
@@ -186,17 +180,14 @@ def actualizar_proyecto_bd(proyecto: Proyecto, nombre_ref, encargado_ref, desc_r
         if conn:
             cursor = conn.cursor()
 
-            cursor.execute(consulta_usuario, (encargado_ref.correo,))
+            cursor.execute(consulta_usuario, (nuevo_encargado.correo,))
             id_usuario = str(cursor.fetchall()[0][0])
 
             cursor.execute(consulta_encargado, (id_usuario,))
             id_encargado = str(cursor.fetchall()[0][0])
 
-            cursor.execute(consulta_proyecto, (nombre_ref, desc_ref, proyecto.fecha_inicio))
-            id_proyecto = str(cursor.fetchall()[0][0])
-
-            cursor.execute(consulta_update, (proyecto.nombre,
-                                             proyecto.descripcion,
+            cursor.execute(consulta_update, (nuevo_nombre,
+                                             nueva_desc,
                                              id_encargado,
                                              id_proyecto))
             conn.commit()
@@ -383,26 +374,17 @@ class Departamento():
     def crear_proyecto(self, p_nombre: str, p_descripcion: str, p_fecha_inicio: str, p_encargado: Empleado):
         nuevo_proyecto = Proyecto(p_nombre, p_descripcion, p_fecha_inicio, p_encargado)
 
-    def editar_proyecto(self, proyecto: Proyecto, p_nombre: str, p_descripcion: str, p_encargado: Empleado):
-        nombre_ref = proyecto.nombre
-        encargado_ref = proyecto.encargado
-        desc_ref = proyecto.descripcion
+    def editar_proyecto(self, id_proyecto, p_nombre: str, p_descripcion: str, p_encargado: Empleado):
+        actualizar_proyecto_bd(id_proyecto, p_nombre, p_descripcion, p_encargado)
 
-        proyecto.nombre = p_nombre
-        proyecto.descripcion = p_descripcion
-        proyecto.encargado = p_encargado
-
-        actualizar_proyecto_bd(proyecto, nombre_ref, encargado_ref, desc_ref)  
-
-    def eliminar_proyecto(self, proyecto: Proyecto):
+    def eliminar_proyecto(self, id_proyecto):
         errores = {2292: "No se puede eliminar: tiene registros asociados"}
 
         ejecutar_consulta(
-            "delete from proyectos where nombre = :1",
-            (proyecto.nombre),
+            "delete from proyectos where id = :1",
+            (id_proyecto,),
             "Proyecto eliminado correctamente",
             "Proyecto no se pudo eliminar",
-            "El proyecto no existe",
             errores)
 
     def asignar_empleado(self, empleado: Empleado):
