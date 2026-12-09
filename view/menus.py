@@ -92,7 +92,17 @@ def menu_usuario(usuario: Usuario):
         elif opcion == "r":
             menu_registrar_empleado(usuario)
         elif opcion == "i":
-            generar_informe(usuario,"docx")
+            print("Formatos disponibles\n 1 : docx (word)\n 2 : xlsx (excel)\n 3 : txt (texto plano)\n 4 : volver")
+            opcion = input("\n\n Opcion : ")
+            if opcion == "1":
+                generar_informe(usuario,"docx")
+            elif opcion == "2":
+                generar_informe(usuario,"excel")
+            elif opcion == "3":
+                generar_informe(usuario, "txt")
+            elif opcion != "4":
+                print(" Opción no válida, intente nuevamente.")
+
     elif opcion == "e" and es_encargado:
         menu_empleados(usuario)
     elif opcion == "p" and es_gerente:
