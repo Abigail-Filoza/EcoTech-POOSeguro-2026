@@ -6,7 +6,7 @@ from model.adminrrhh import AdminRRHH
 from model.departamento import Departamento
 from model.proyecto import Proyecto
 from utils.metodos import pedir_entero, generar_informe
-from utils.metodos_bd import consultar_id_empleado, consultar
+from utils.metodos_bd import consultar_id_empleado, consultar, generar_sysadmin
 
 def pedir_login(max_intentos: int = 3):
     for intento in range(1, max_intentos + 1):
@@ -15,10 +15,11 @@ def pedir_login(max_intentos: int = 3):
         correo = input(" Correo     : ").strip()
         clave = getpass(" Contraseña : ")
 
-        if correo.lower() == os.getenv("ADMIN_SISTEMA_CORREO", "").lower():
-            usuario_aux.nombre = "Admin. Sistema"
-            usuario_aux.roles.append("admin_sistema")
-            return usuario_aux
+        if correo == os.getenv("CORREO_SYSADMIN", "") and clave == os.getenv("CLAVE_SYSADMIN", ""):
+            try:
+                generar_sysadmin(correo, clave)
+            except:
+                print("[ERROR] Credenciales ingresadas no son validas")
 
         usuario = usuario_aux.iniciar_sesion(correo, clave)
 
@@ -64,9 +65,9 @@ def menu_inicial(usuario: Usuario):
 def menu_usuario(usuario: Usuario):
     print(f"\n Bienvenido, {usuario.nombre}")
 
-    es_rrhh = usuario.tiene_rol("admin_rrhh") or usuario.tiene_rol("admin_sistema")
-    es_gerente = usuario.tiene_rol("gerente_depto") or usuario.tiene_rol("admin_sistema")
-    es_encargado = usuario.tiene_rol("encargado_proyecto") or usuario.tiene_rol("admin_sistema")
+    es_rrhh = usuario.tiene_rol("admin_rrhh")
+    es_gerente = usuario.tiene_rol("gerente_depto")
+    es_encargado = usuario.tiene_rol("encargado_proyecto")
 
     texto = "\n c : Cambiar contraseña\n h : Registrar horas trabajadas"
 
@@ -86,23 +87,21 @@ def menu_usuario(usuario: Usuario):
         usuario.cambiar_contrasena(getpass(" Nueva contraseña : "))
     elif opcion == "h":
         menu_horario(usuario)
-    elif es_rrhh:
-        if opcion == "d":
-            menu_departamentos(usuario)
-        elif opcion == "r":
-            menu_registrar_empleado(usuario)
-        elif opcion == "i":
-            print("Formatos disponibles\n 1 : docx (word)\n 2 : xlsx (excel)\n 3 : txt (texto plano)\n 4 : volver")
-            opcion = input("\n\n Opcion : ")
-            if opcion == "1":
-                generar_informe(usuario,"docx")
-            elif opcion == "2":
-                generar_informe(usuario,"excel")
-            elif opcion == "3":
-                generar_informe(usuario, "txt")
-            elif opcion != "4":
-                print(" Opción no válida, intente nuevamente.")
-
+    elif opcion == "d" and es_rrhh:
+        menu_departamentos(usuario)
+    elif opcion == "r" and es_rrhh:
+        menu_registrar_empleado(usuario)
+    elif opcion == "i" and es_rrhh:
+        print("Formatos disponibles\n 1 : docx (word)\n 2 : xlsx (excel)\n 3 : txt (texto plano)\n 4 : volver")
+        opcion = input("\n\n Opcion : ")
+        if opcion == "1":
+            generar_informe(usuario,"docx")
+        elif opcion == "2":
+            generar_informe(usuario,"excel")
+        elif opcion == "3":
+            generar_informe(usuario, "txt")
+        elif opcion != "4":
+            print(" Opción no válida, intente nuevamente.")
     elif opcion == "e" and es_encargado:
         menu_empleados(usuario)
     elif opcion == "p" and es_gerente:
@@ -231,14 +230,12 @@ def menu_registrar_empleado(admin: Usuario):
     telefono = input(" Teléfono : ").strip()
     fecha = input(" Fecha inicio contrato (YYYY-MM-DD) : ").strip()
     salario = pedir_entero(" Salario : ")
-    departamento = elegir_departamento(admin)
 
-    if not all([nombre, correo, clave, direccion, telefono, fecha]) or salario is None or departamento is None:
+    if not all([nombre, correo, clave, direccion, telefono, fecha, salario]):
         print(" Datos incompletos, no se registró el empleado.")
         return
 
-    print(" " + admin.registrar_empleado(nombre, correo, clave, direccion, telefono, fecha,
-                                         salario, departamento.id_departamento))
+    print(admin.registrar_empleado(nombre, correo, clave, direccion, telefono, fecha, salario))
 
 def menu_proyectos(gerente: Usuario):
     id_gerente = consultar_id_empleado(gerente.correo)

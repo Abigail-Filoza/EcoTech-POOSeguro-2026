@@ -115,6 +115,7 @@ def generar_informe(admin, formato: str):
                 info_registros = e[2]
                 for r in info_registros:
                     archivo.write(f"\n {r["nombre_proyecto"]}: {r["horas_trabajadas"]}hrs trabajadas")
+
 def hashear_clave(clave: str) -> str:
     clave_bytes = clave.encode('utf-8')
     return bcrypt.hashpw(clave_bytes, bcrypt.gensalt()).decode('utf-8')

@@ -1,4 +1,3 @@
-import os
 from utils.metodos import bcrypt, hashear_clave
 from utils.metodos_bd import consultar, consultar_id_empleado
 from config.app_config import conectar_db, oracledb
