@@ -1,7 +1,5 @@
-
-
 from utils.metodos_bd import ejecutar_consulta
-from utils.metodos_bd import consultar_id_empleado, consultar
+from utils.metodos_bd import consultar
 from .empleado import Empleado
 from .departamento import Departamento, update_datos_bd, validar_datos_departamento
 

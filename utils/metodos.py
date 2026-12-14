@@ -1,4 +1,4 @@
-import bcrypt, reportlab
+import bcrypt
 from docx import Document
 from openpyxl import Workbook
 

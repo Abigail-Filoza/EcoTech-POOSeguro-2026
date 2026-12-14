@@ -199,7 +199,9 @@ class Usuario():
                 self = usuario_in
             except Exception as e:
                 print(f"[ERROR] No se logro iniciar sesión | {e}")
-        return self
+                return False
+            else:
+                return self
 
     def cerrar_sesion(self):
         self.sesion_activa = False
